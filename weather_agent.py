@@ -1,5 +1,6 @@
 import os
 import json
+import requests
 from dotenv import load_dotenv
 from openai import OpenAI
 
@@ -19,8 +20,44 @@ def build_client() -> OpenAI:
 # ---------- 1. Le tool : une fonction Python ordinaire ----------
 
 def get_weather(city: str) -> str:
-    data = {"Montréal": "-5°C, neige", "Paris": "12°C, pluie"}
-    return data.get(city, "Ville inconnue")
+    try:
+        geo = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": city, "count": 1, "language": "fr"},
+            timeout=10,
+        )
+        geo.raise_for_status()
+        results = geo.json().get("results")
+
+        if not results:
+            return f"Ville introuvable : {city}"
+
+        place = results[0]
+
+        data = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": place["latitude"],
+                "longitude": place["longitude"],
+                "current": "temperature_2m,wind_speed_10m,precipitation",
+            },
+            timeout=10,
+        )
+        data.raise_for_status()
+        c = data.json()["current"]
+
+        return (
+            f"{place['name']} ({place.get('country', '')}) : "
+            f"{c['temperature_2m']}°C, vent {c['wind_speed_10m']} km/h, "
+            f"précipitations {c['precipitation']} mm"
+        )
+
+    except requests.Timeout:
+        return "Le service météo ne répond pas (délai dépassé)"
+    except requests.RequestException as e:
+        return f"Erreur réseau : {e}"
+    except (KeyError, ValueError) as e:
+        return f"Réponse inattendue du service météo : {e}"
 
 def calculate(expression: str) -> str:
     try:
