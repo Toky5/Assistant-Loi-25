@@ -120,9 +120,6 @@ class Agent:
                 parallel_tool_calls=False,
             )
             message = response.choices[0].message
-            for m in self.messages:
-                role = m["role"] if isinstance(m, dict) else m.role
-                print(f"   > {role}")
             self.messages.append(message)
 
             if not message.tool_calls:
