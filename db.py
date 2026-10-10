@@ -1,19 +1,38 @@
+"""Accès Postgres pour le corpus juridique."""
+
 import os
-from dotenv import load_dotenv
+
 import psycopg
+from dotenv import load_dotenv
 
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL absente — vérifie ton .env")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS chunks (
     id          bigserial PRIMARY KEY,
-    source      text NOT NULL,
-    page        int,
-    content     text NOT NULL,
-    created_at  timestamptz NOT NULL DEFAULT now()
+    loi         text    NOT NULL,
+    article     text    NOT NULL,
+    section     text,
+    partie      int     NOT NULL DEFAULT 1,
+    nb_parties  int     NOT NULL DEFAULT 1,
+    contenu     text    NOT NULL,
+    actif       boolean NOT NULL DEFAULT true,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (loi, article, partie)
 )
+"""
+
+INSERT = """
+INSERT INTO chunks (loi, article, section, partie, nb_parties, contenu)
+VALUES (%(loi)s, %(article)s, %(section)s, %(partie)s, %(nb_parties)s, %(contenu)s)
+ON CONFLICT (loi, article, partie)
+DO UPDATE SET contenu = EXCLUDED.contenu,
+              section = EXCLUDED.section,
+              nb_parties = EXCLUDED.nb_parties
 """
 
 
@@ -23,26 +42,17 @@ def setup() -> None:
             cur.execute(SCHEMA)
 
 
-def insert_chunks(rows: list[tuple[str, int, str]]) -> None:
+def insert_chunks(chunks: list[dict]) -> None:
     with psycopg.connect(DATABASE_URL) as conn:
         with conn.cursor() as cur:
-            cur.executemany(
-                "INSERT INTO chunks (source, page, content) VALUES (%s, %s, %s)",
-                rows,
-            )
+            cur.executemany(INSERT, chunks)
 
 
-def count_chunks() -> int:
+def count_chunks(loi: str | None = None) -> int:
     with psycopg.connect(DATABASE_URL) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT count(*) FROM chunks")
+            if loi:
+                cur.execute("SELECT count(*) FROM chunks WHERE loi = %s", (loi,))
+            else:
+                cur.execute("SELECT count(*) FROM chunks")
             return cur.fetchone()[0]
-
-
-if __name__ == "__main__":
-    setup()
-    insert_chunks([
-        ("Norm1.pdf", 5, "sigle determine credits de facon unique."),
-        ("Norm1.pdf", 6, "X est le determinant, Y le determine."),
-    ])
-    print(f"{count_chunks()} chunks en base")
