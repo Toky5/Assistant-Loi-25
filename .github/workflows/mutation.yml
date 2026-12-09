@@ -25,7 +25,7 @@ jobs:
         shell: bash  # active pipefail : l'échec du script n'est pas masqué par tee
         run: python scripts/mutation.py --seuil 90 | tee mutation.txt
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapport-mutation
           path: mutation.txt
