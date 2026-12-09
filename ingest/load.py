@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from db import count_chunks, insert_chunks, setup  # noqa: E402
-from parse import parse_loi  # noqa: E402
+from ingest.parse import parse_loi  # noqa: E402
 
 SOURCES = [
     ("data/raw/p39-1.html", "P-39.1"),
