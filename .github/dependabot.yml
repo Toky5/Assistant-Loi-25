@@ -1,11 +1,18 @@
-# Propose chaque semaine une pull request quand une dépendance a une nouvelle version.
+# Chaque semaine, une seule pull request par écosystème (Python, GitHub Actions)
+# regroupe toutes les nouvelles versions, au lieu d'une pull request par paquet.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

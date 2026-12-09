@@ -121,7 +121,7 @@ h2 {
   margin-bottom: 32px;
 }
 .formulaire label { display: block; font-weight: bold; margin-bottom: 4px; }
-.aide { margin: 0 0 10px; color: var(--gris); font-size: 0.9375rem; }
+.aide { margin: 0 0 10px; color: var(--texte); font-size: 0.9375rem; }
 textarea {
   display: block;
   width: 100%;
