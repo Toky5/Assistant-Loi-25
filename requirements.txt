@@ -6,7 +6,7 @@ psycopg[binary]>=3.3.0
 
 # Ingestion
 beautifulsoup4>=4.13.0
-lxml>=5.3.0
+lxml>=6.2.1
 
 # Embeddings et reranking (local, CPU, gratuit)
 fastembed>=0.5.0
