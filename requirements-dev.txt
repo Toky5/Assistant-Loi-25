@@ -1,6 +1,6 @@
 # Outils de développement et de vérification (en plus de requirements.txt)
 pytest>=8.3
-pytest-cov>=6.0      # couverture de code
+pytest-cov>=7.1.0      # couverture de code
 httpx>=0.28          # client utilisé par le TestClient de FastAPI
 ruff>=0.8            # lint, formatage, règles de sécurité
 mypy>=1.13           # vérification des types
