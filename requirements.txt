@@ -1,7 +1,5 @@
-# LLM et agents
+# LLM (Groq, API compatible OpenAI)
 openai>=3.14.0
-langchain-openai>=1.6.0
-langgraph>=1.2.0
 
 # Base de données
 psycopg[binary]>=3.3.0
@@ -9,9 +7,8 @@ psycopg[binary]>=3.3.0
 # Ingestion
 beautifulsoup4>=4.13.0
 lxml>=5.3.0
-requests>=2.32.0
 
-# Embeddings (local, CPU, gratuit)
+# Embeddings et reranking (local, CPU, gratuit)
 fastembed>=0.5.0
 
 # Configuration

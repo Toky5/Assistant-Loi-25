@@ -2,7 +2,7 @@
 
 import time
 
-import db
+from rag import db
 from rag import embeddings
 
 

@@ -4,14 +4,18 @@ vector  : sens de la question (embeddings + pgvector, distance cosinus)
 text    : mots exacts (plein texte Postgres, racinisation française)
 hybrid  : fusion des deux classements par Reciprocal Rank Fusion (RRF)
 
-Usage : python -m rag.retrieve "Que faire en cas de fuite de données ?" [--mode hybrid] [-k 5]
+Par-dessus, deux étapes optionnelles (voir retrieve()) :
+rewrite : le LLM traduit la question en vocabulaire juridique avant la recherche
+rerank  : un cross-encoder reclasse les candidats
+
+Usage : python -m rag.retrieve "Un hacker a volé nos données" [--mode hybrid] [-k 5] [--rewrite] [--rerank]
 """
 
 import argparse
 
 from psycopg.rows import dict_row
 
-import db
+from rag import db
 from rag.embeddings import encoder_question
 
 CHAMPS = "c.id, c.loi, c.article, c.partie, c.nb_parties, c.section, c.contenu"
@@ -81,6 +85,31 @@ def search(question: str, mode: str = "hybrid", k: int = 5, pool: int = 50) -> l
             return cur.fetchall()
 
 
+def retrieve(
+    question: str,
+    k: int = 5,
+    mode: str = "hybrid",
+    rewrite: bool = False,
+    rerank: bool = False,
+    pool: int = 30,
+) -> list[dict]:
+    """Le pipeline complet : [reformulation] -> recherche -> [reclassement]."""
+    requete = question
+    if rewrite:
+        from rag.rewrite import reformuler
+
+        # On garde la question d'origine : la reformulation complète, elle ne remplace pas.
+        requete = f"{question}\n{reformuler(question)}"
+
+    if not rerank:
+        return search(requete, mode=mode, k=k)
+
+    from rag.rerank import reranker
+
+    candidats = search(requete, mode=mode, k=pool)
+    return reranker(requete, candidats, k)
+
+
 def citation(r: dict) -> str:
     c = f"art. {r['article']}"
     if r["nb_parties"] > 1:
@@ -93,8 +122,17 @@ if __name__ == "__main__":
     p.add_argument("question")
     p.add_argument("--mode", default="hybrid", choices=MODES)
     p.add_argument("-k", type=int, default=5)
+    p.add_argument("--rewrite", action="store_true")
+    p.add_argument("--rerank", action="store_true")
     a = p.parse_args()
 
-    for i, r in enumerate(search(a.question, a.mode, a.k), start=1):
-        print(f"{i}. [{r['loi']} {citation(r)}]  score={r['score']:.4f}")
+    if a.rewrite:
+        from rag.rewrite import reformuler
+
+        print(f"Reformulation : {reformuler(a.question)}\n")
+
+    resultats = retrieve(a.question, a.k, a.mode, rewrite=a.rewrite, rerank=a.rerank)
+    for i, r in enumerate(resultats, start=1):
+        score = f"rerank={r['rerank_score']:.3f}" if "rerank_score" in r else f"score={r['score']:.4f}"
+        print(f"{i}. [{r['loi']} {citation(r)}]  {score}")
         print(f"   {r['contenu'][:200]}...\n")
