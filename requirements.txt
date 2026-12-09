@@ -2,7 +2,7 @@
 openai>=3.14.0
 
 # Base de données
-psycopg[binary]>=3.3.0
+psycopg[binary]>=3.3.9
 
 # Ingestion
 beautifulsoup4>=4.13.0
