@@ -44,7 +44,7 @@ def parse_loi(html_path: Path, loi: str) -> list[dict]:
 
     for el in soup.select("div.Heading, div.section"):
         if "Heading" in (el.get("class") or []):
-            titre = normalize(el.get_text(" ", strip=True))
+            titre = normalize(el.get_text(" "))  # normalize() retire déjà les blancs
             if titre.upper().startswith("SECTION"):
                 section = re.sub(r"\s*\d{4},\s*c\..*$", "", titre).strip()
             continue
@@ -57,7 +57,7 @@ def parse_loi(html_path: Path, loi: str) -> list[dict]:
         for junk in el.select(JUNK):
             junk.decompose()
 
-        texte = normalize(el.get_text(" ", strip=True))
+        texte = normalize(el.get_text(" "))
         texte = re.sub(rf"^{re.escape(numero)}\s*\.\s*", "", texte)
         texte = re.sub(r"\s*\d{4},\s*c\.\s*[\w\-]+\s*,?\s*a\.\s*[\d\.]+\s*;?", "", texte).strip()
 
@@ -67,14 +67,16 @@ def parse_loi(html_path: Path, loi: str) -> list[dict]:
 
         parties = decouper(texte)
         for i, partie in enumerate(parties, start=1):
-            chunks.append({
-                "loi": loi,
-                "article": numero,
-                "section": section,
-                "partie": i,
-                "nb_parties": len(parties),
-                "contenu": partie,
-            })
+            chunks.append(
+                {
+                    "loi": loi,
+                    "article": numero,
+                    "section": section,
+                    "partie": i,
+                    "nb_parties": len(parties),
+                    "contenu": partie,
+                }
+            )
 
     return chunks
 

@@ -1,0 +1,256 @@
+/* Style institutionnel sobre : bleu marine et blanc, gris pour la structure.
+   Police système (Arial), contrastes AA ou mieux, focus clavier très visible. */
+:root {
+  --marine: #7681b5;
+  --marine-fonce: #335278;
+  --texte: #222222;
+  --gris: #dddfe2;
+  --trait: #c5ccd5;
+  --fond-gris: #eef1f4;
+  --blanc: #ffffff;
+  --focus: #24221f;
+  --alerte: #7a4500;
+  --alerte-fond: #fff7e8;
+  --alerte-trait: #d9a441;
+  --erreur: #a4161a;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 100%; }
+
+body {
+  margin: 0;
+  background: var(--gris);
+  color: var(--texte);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+a { color: var(--marine); text-underline-offset: 0.15em; }
+a:hover { color: var(--marine-fonce); text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.conteneur {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Lien d'évitement : invisible jusqu'à ce qu'on y arrive au clavier */
+.evitement {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  background: var(--gris);
+  padding: 8px 12px;
+  font-weight: bold;
+  z-index: 1;
+}
+.evitement:focus { top: 8px; }
+
+/* --- Bandeaux du haut ----------------------------------------------------- */
+
+.avis-officiel {
+  background: var(--fond-gris);
+  border-bottom: 1px solid var(--trait);
+  font-size: 0.875rem;
+}
+.avis-officiel p { margin: 0 auto; padding-top: 8px; padding-bottom: 8px; }
+
+.entete {
+  background: var(--marine);
+  color: var(--blanc);
+}
+.entete .conteneur { padding-top: 18px; padding-bottom: 18px; }
+.nom-site {
+  color: var(--blanc);
+  font-size: 1.5rem;
+  font-weight: bold;
+  text-decoration: none;
+}
+.nom-site:hover { color: var(--blanc); text-decoration: underline; }
+.sous-titre { margin: 2px 0 0; color: #d8e1eb; font-size: 0.9375rem; }
+
+/* --- Mise en page ----------------------------------------------------------- */
+
+.grille { padding-top: 32px; padding-bottom: 56px; }
+@media (min-width: 900px) {
+  .grille {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+}
+.principal { max-width: 46rem; }
+
+h1 {
+  font-size: 2.125rem;
+  line-height: 1.2;
+  margin: 0 0 16px;
+  color: var(--texte);
+}
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin: 0 0 12px;
+}
+.chapeau { font-size: 1.1875rem; margin: 0 0 28px; }
+
+/* --- Formulaire ----------------------------------------------------------- */
+
+.formulaire {
+  background: var(--fond-gris);
+  padding: 20px;
+  margin-bottom: 32px;
+}
+.formulaire label { display: block; font-weight: bold; margin-bottom: 4px; }
+.aide { margin: 0 0 10px; color: var(--gris); font-size: 0.9375rem; }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 7.5rem;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--blanc);
+  border: 2px solid var(--gris);
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+textarea:focus-visible { border-color: var(--marine); }
+
+button {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  border: 2px solid var(--marine);
+  border-radius: 4px;
+  background: var(--marine);
+  color: var(--blanc);
+  padding: 11px 24px;
+}
+button:hover { background: var(--marine-fonce); border-color: var(--marine-fonce); }
+button:disabled { opacity: 0.6; cursor: default; }
+
+/* --- Réponses ------------------------------------------------------------- */
+
+.echange { margin-bottom: 36px; }
+.question {
+  font-size: 1.125rem;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+.reponse {
+  position: relative;
+  background: var(--blanc);
+  border: 1px solid var(--trait);
+  padding: 18px 52px 18px 20px;
+}
+.fleche {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  color: var(--marine);
+}
+.reponse p { margin: 0 0 12px; }
+.reponse p:last-child { margin-bottom: 0; }
+.cite { white-space: nowrap; }
+.chargement { color: var(--gris); }
+.reponse.erreur { border-color: var(--erreur); color: var(--erreur); }
+
+.alerte {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--alerte-fond);
+  border: 1px solid var(--alerte-trait);
+  color: var(--alerte);
+  font-size: 0.9375rem;
+}
+
+.meta { margin: 8px 0 0; color: var(--gris); font-size: 0.875rem; }
+
+details { margin-top: 10px; }
+summary {
+  cursor: pointer;
+  color: var(--marine);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  font-size: 1rem;
+}
+.extrait {
+  border-top: 1px solid var(--trait);
+  padding: 12px 0;
+  font-size: 0.9375rem;
+}
+.extrait:first-of-type { margin-top: 10px; }
+.extrait a { font-weight: bold; }
+.extrait .sec { color: var(--gris); font-size: 0.875rem; }
+.extrait p { margin: 4px 0 0; }
+
+/* --- Exemples et encadré latéral ------------------------------------------------ */
+
+.exemples ul,
+.lateral ul { margin: 0; padding-left: 1.2em; }
+.exemples li,
+.lateral li { margin-bottom: 8px; }
+
+/* Boutons qui se présentent comme des liens : ils remplissent et envoient la question. */
+.exemples button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--marine);
+  font-weight: normal;
+  font-size: 1rem;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  vertical-align: top; /* la puce reste alignée sur la première ligne */
+}
+.exemples button:hover { background: none; color: var(--marine-fonce); text-decoration-thickness: 2px; }
+
+.lateral {
+  border-top: 4px solid var(--marine);
+  padding-top: 16px;
+  font-size: 1rem;
+  margin-top: 40px;
+}
+@media (min-width: 900px) { .lateral { margin-top: 0; } }
+
+/* --- Pied de page ----------------------------------------------------------- */
+
+.pied {
+  background: var(--marine);
+  color: var(--blanc);
+  font-size: 0.9375rem;
+}
+.pied .conteneur { padding-top: 24px; padding-bottom: 24px; }
+.pied p { margin: 0 0 6px; }
+.pied a { color: var(--blanc); }
+.pied a:hover { color: var(--blanc); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}

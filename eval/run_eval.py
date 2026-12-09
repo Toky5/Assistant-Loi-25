@@ -16,10 +16,16 @@ Refus : pour les configurations avec reranking, part des questions bien classée
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
+from typing import Any
 
 from rag.retrieve import retrieve
+
+# L'évaluation relance les mêmes questions : on garde leurs reformulations sur disque
+# pour ne pas rappeler Groq à chaque fois (jamais activé par l'API).
+os.environ.setdefault("REWRITE_CACHE", "1")
 
 GOLDEN = Path(__file__).parent / "golden.jsonl"
 
@@ -34,9 +40,9 @@ CONFIGS = {
 }
 
 
-def articles_classes(resultats: list[dict]) -> list[str]:
+def articles_classes(resultats: list[dict[str, Any]]) -> list[str]:
     """Articles dans l'ordre, sans doublon (plusieurs parties d'un même article = 1 rang)."""
-    vus = []
+    vus: list[str] = []
     for r in resultats:
         if r["article"] not in vus:
             vus.append(r["article"])
@@ -54,22 +60,33 @@ def meilleur_seuil(scores_dans: list[float], scores_hors: list[float]) -> tuple[
     return meilleur
 
 
-def rappel_candidats(golden: list[dict], tailles=(10, 20, 30, 50)) -> None:
+def rappel(classements: list[list[str]], attendus: list[list[str]], n: int) -> float:
+    """Part des questions dont un article attendu figure parmi les n premiers."""
+    if not attendus:
+        return 0.0
+    ok = sum(any(a in c[:n] for a in att) for c, att in zip(classements, attendus, strict=True))
+    return ok / len(attendus)
+
+
+def rappel_candidats(golden: list[dict[str, Any]], tailles: tuple[int, ...] = (10, 20, 30, 50)) -> None:
     """Part des questions dont un article attendu figure parmi les N premiers candidats.
     Le reranker ne peut que réordonner : si le bon article n'est pas dans le lot,
     aucun reranker ne le retrouvera. Ce chiffre dit où investir."""
     dans = [g for g in golden if g["articles"]]
     print(f"Rappel des candidats (hybrid, sans reranking), {len(dans)} questions :")
     classements = [articles_classes(retrieve(g["question"], k=max(tailles) * 2)) for g in dans]
+    attendus = [g["articles"] for g in dans]
     for n in tailles:
-        ok = sum(any(a in c[:n] for a in g["articles"]) for g, c in zip(dans, classements))
-        print(f"  rappel@{n:<3} {ok / len(dans):.0%}")
+        print(f"  rappel@{n:<3} {rappel(classements, attendus, n):.0%}")
 
 
-def evaluer(golden: list[dict], nom: str, k: int, pool: int = 20) -> dict:
+def evaluer(golden: list[dict[str, Any]], nom: str, k: int, pool: int = 20) -> dict[str, Any]:
     mode, rewrite, rerank = CONFIGS[nom]
     par_type: dict[str, list[int]] = {}
-    rr, echecs, scores_dans, scores_hors = 0.0, [], [], []
+    rr = 0.0
+    echecs: list[tuple[str, list[str], list[str]]] = []
+    scores_dans: list[float] = []
+    scores_hors: list[float] = []
     debut = time.perf_counter()
 
     for i, item in enumerate(golden, start=1):
@@ -90,13 +107,15 @@ def evaluer(golden: list[dict], nom: str, k: int, pool: int = 20) -> dict:
         touche = premier is not None and premier <= k
 
         par_type.setdefault(item["type"], []).append(int(touche))
-        if touche:
+        if touche and premier:
             rr += 1 / premier
         else:
             echecs.append((item["question"], item["articles"], classes[:k]))
 
     n = sum(len(v) for v in par_type.values())
-    out = {
+    if n == 0:
+        raise ValueError("le jeu de référence ne contient aucune question dans le sujet")
+    out: dict[str, Any] = {
         "nom": nom,
         "hit": sum(sum(v) for v in par_type.values()) / n,
         "mrr": rr / n,
@@ -120,7 +139,7 @@ if __name__ == "__main__":
     p.add_argument("--rappel", action="store_true", help="mesure seulement le rappel des candidats")
     a = p.parse_args()
 
-    golden = [json.loads(l) for l in GOLDEN.read_text(encoding="utf-8").splitlines() if l.strip()]
+    golden = [json.loads(ligne) for ligne in GOLDEN.read_text(encoding="utf-8").splitlines() if ligne.strip()]
     if a.rappel:
         rappel_candidats(golden)
         raise SystemExit

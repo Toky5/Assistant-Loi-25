@@ -5,11 +5,16 @@ Pourquoi : la loi dit « incident de confidentialité », l'utilisateur dit « f
 vecteur s'en éloigne. Le LLM connaît la correspondance : on lui fait traduire la
 question en langage juridique AVANT la recherche.
 
-Les reformulations sont mises en cache sur disque : même question = même résultat,
-et on n'use pas le quota Groq à chaque évaluation.
+Cache : en mémoire par défaut. Le cache sur disque (REWRITE_CACHE=1) ne sert qu'à
+l'évaluation, pour ne pas user le quota Groq à chaque relance. Il n'est jamais activé
+par l'API : il écrirait sur disque les questions des visiteurs, qui peuvent contenir
+des renseignements personnels.
 """
 
 import json
+import os
+import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 from rag.llm import LLM_MODEL, complete
@@ -25,19 +30,40 @@ emploierait (ex. « fuite de données » -> « incident de confidentialité » ;
 Ne réponds pas à la question. N'ajoute aucune explication. Renvoie seulement la phrase."""
 
 
-def _lire_cache() -> dict:
+def _cache_disque_actif() -> bool:
+    return os.getenv("REWRITE_CACHE") == "1"
+
+
+def _lire_cache() -> dict[str, str]:
     if CACHE.exists():
         return json.loads(CACHE.read_text(encoding="utf-8"))
     return {}
 
 
+def _ecrire_cache(cache: dict[str, str]) -> None:
+    # Écriture atomique : on écrit dans un fichier temporaire puis on le renomme.
+    # Un arrêt en plein milieu ne laisse jamais un JSON à moitié écrit.
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=CACHE.parent, suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, CACHE)
+
+
+@lru_cache(maxsize=512)
+def _reformuler_llm(question: str) -> str:
+    return complete(SYSTEM, question)
+
+
 def reformuler(question: str) -> str:
+    if not _cache_disque_actif():
+        return _reformuler_llm(question)
+
     cache = _lire_cache()
     cle = f"{LLM_MODEL}::{question}"
     if cle not in cache:
-        cache[cle] = complete(SYSTEM, question)
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+        cache[cle] = _reformuler_llm(question)
+        _ecrire_cache(cache)
     return cache[cle]
 
 

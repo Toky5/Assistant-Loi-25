@@ -2,8 +2,7 @@
 
 import time
 
-from rag import db
-from rag import embeddings
+from rag import db, embeddings
 
 
 def main() -> None:
@@ -22,7 +21,7 @@ def main() -> None:
     print(f"{len(chunks)} chunks à encoder...")
     debut = time.perf_counter()
     vecteurs = embeddings.encoder_passages([embeddings.texte_passage(c) for c in chunks])
-    db.save_embeddings([(c["id"], v) for c, v in zip(chunks, vecteurs)], embeddings.MODEL)
+    db.save_embeddings([(c["id"], v) for c, v in zip(chunks, vecteurs, strict=True)], embeddings.MODEL)
     print(f"Terminé en {time.perf_counter() - debut:.1f} s")
 
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant Loi 25 : poser une question</title>
+<meta name="description" content="Questions sur la Loi 25 du Québec (protection des renseignements personnels dans le secteur privé), réponses citées article par article.">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="evitement" href="#contenu">Passer au contenu principal</a>
+
+<div class="avis-officiel">
+  <p class="conteneur">Projet étudiant indépendant. Ce site n’est pas un site gouvernemental et n’est affilié à aucun organisme public.</p>
+</div>
+
+<header class="entete">
+  <div class="conteneur">
+    <a class="nom-site" href="/">Assistant Loi 25</a>
+    <p class="sous-titre">Protection des renseignements personnels dans le secteur privé</p>
+  </div>
+</header>
+
+<main id="contenu" class="conteneur grille">
+  <div class="principal">
+    <h1>Poser une question sur la Loi 25</h1>
+    <p class="chapeau">Décrivez votre situation en quelques phrases. La réponse s’appuie uniquement sur le texte de la loi et indique chaque article cité, avec un lien vers la version officielle.</p>
+
+    <form id="form" class="formulaire">
+      <label for="q">Votre question</label>
+      <p id="q-aide" class="aide">500 caractères au maximum. N’inscrivez aucun renseignement personnel : nom, numéro, adresse.</p>
+      <textarea id="q" name="question" rows="4" minlength="3" maxlength="500" aria-describedby="q-aide" required></textarea>
+      <button type="submit" id="envoyer">Obtenir une réponse</button>
+    </form>
+
+    <section class="reponses" aria-label="Réponses">
+      <div id="fil" aria-live="polite"></div>
+    </section>
+
+    <section class="exemples" aria-labelledby="titre-exemples">
+      <h2 id="titre-exemples">Exemples de questions</h2>
+      <ul id="exemples"></ul>
+    </section>
+  </div>
+
+  <aside class="lateral" aria-labelledby="titre-savoir">
+    <h2 id="titre-savoir">À savoir</h2>
+    <ul>
+      <li>Les réponses ne constituent pas un avis juridique.</li>
+      <li>Seule la Loi sur la protection des renseignements personnels dans le secteur privé (P-39.1) est consultée.</li>
+      <li>Votre question est transmise à Groq, aux États-Unis, pour rédiger la réponse. Ce site ne la conserve pas.</li>
+      <li>Si la loi ne répond pas à la question, l’assistant le dit plutôt que d’inventer une réponse.</li>
+    </ul>
+  </aside>
+</main>
+
+<footer class="pied">
+  <div class="conteneur">
+    <p>Texte de loi : <a href="https://www.legisquebec.gouv.qc.ca/fr/document/lc/P-39.1" rel="noopener noreferrer">version officielle sur LegisQuébec</a>.</p>
+    <p>Réponses rédigées automatiquement à partir de ce texte. Projet personnel, sans lien avec le gouvernement du Québec.</p>
+  </div>
+</footer>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>

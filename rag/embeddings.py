@@ -1,7 +1,9 @@
 """Encodage texte -> vecteur, en local et gratuit (fastembed, ONNX, CPU)."""
 
 import os
+from collections.abc import Iterable
 from functools import lru_cache
+from typing import Any
 
 from fastembed import TextEmbedding
 
@@ -18,11 +20,12 @@ def _model() -> TextEmbedding:
     return TextEmbedding(model_name=MODEL)
 
 
-def to_pg(vec) -> str:
+def to_pg(vec: Iterable[float]) -> str:
+    """Vecteur au format texte de pgvector : '[0.100000,-0.200000]'."""
     return "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
 
 
-def texte_passage(chunk: dict) -> str:
+def texte_passage(chunk: dict[str, Any]) -> str:
     """Le texte encodé porte son contexte : loi, article, section.
     Une partie 2/3 d'un article ne contient souvent pas le sujet de l'article ;
     la section le lui rend."""

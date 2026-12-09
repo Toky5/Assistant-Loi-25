@@ -12,6 +12,7 @@ la question ne relève probablement pas de la loi -> on refuse de répondre.
 
 import os
 from functools import lru_cache
+from typing import Any
 
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
@@ -31,11 +32,12 @@ def _model() -> TextCrossEncoder:
         raise ValueError(f"Modèle de reranking inconnu : {MODEL}. Disponibles : {dispo}") from e
 
 
-def reranker(question: str, candidats: list[dict], k: int) -> list[dict]:
+def reranker(question: str, candidats: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
     if not candidats:
         return []
     textes = [texte_passage(c) for c in candidats]
     scores = list(_model().rerank(question, textes))
-    for c, s in zip(candidats, scores):
+    # strict=True : un score manquant ferait silencieusement glisser tous les suivants.
+    for c, s in zip(candidats, scores, strict=True):
         c["rerank_score"] = float(s)
     return sorted(candidats, key=lambda c: c["rerank_score"], reverse=True)[:k]

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    name: Lint, types, tests et couverture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Vraie base Postgres + pgvector pour les tests d'intégration (injections SQL, rôle en lecture seule…)
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: rag_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/rag_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Installation
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint et sécurité du code (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Types (mypy)
+        run: mypy rag ingest app eval scripts tests
+
+      - name: Dépendances avec failles connues (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Tests Python (unitaires + intégration) et couverture
+        run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90
+
+      - name: Tests JavaScript de la page
+        run: node --test tests/js/app.test.cjs
+
+      - name: Rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: coverage.xml
+
+  secrets:
+    name: Recherche de secrets dans l'historique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

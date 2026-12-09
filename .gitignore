@@ -5,3 +5,12 @@ __pycache__/
 data/raw/
 data/cache/
 models/
+
+# Outils de qualité
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+mutation.txt

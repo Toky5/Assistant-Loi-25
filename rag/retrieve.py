@@ -12,12 +12,16 @@ Usage : python -m rag.retrieve "Un hacker a volé nos données" [--mode hybrid] 
 """
 
 import argparse
+from typing import Any
 
 from psycopg.rows import dict_row
 
 from rag import db
 from rag.embeddings import encoder_question
 
+# Sécurité : les f-strings ci-dessous n'assemblent que des constantes de ce module.
+# Les valeurs venant de l'utilisateur (question, vecteur, k) passent toutes par des
+# paramètres %(nom)s : Postgres les reçoit séparément du texte de la requête.
 CHAMPS = "c.id, c.loi, c.article, c.partie, c.nb_parties, c.section, c.contenu"
 
 # plainto_tsquery combine les mots par ET : une question naturelle ne matche presque
@@ -30,7 +34,7 @@ FROM chunks c
 WHERE c.actif AND c.embedding IS NOT NULL
 ORDER BY c.embedding <=> %(vec)s::vector
 LIMIT %(k)s
-"""
+"""  # noqa: S608 — n'assemble que des constantes du module
 
 SQL_TEXT = f"""
 SELECT {CHAMPS}, ts_rank_cd(c.tsv, query) AS score
@@ -38,7 +42,7 @@ FROM chunks c, {TSQUERY} AS query
 WHERE c.actif AND c.tsv @@ query
 ORDER BY score DESC
 LIMIT %(k)s
-"""
+"""  # noqa: S608 — n'assemble que des constantes du module
 
 # RRF : score = somme des 1 / (60 + rang) dans chaque classement.
 # On n'additionne pas les scores bruts (cosinus et ts_rank n'ont pas la même échelle),
@@ -65,24 +69,23 @@ FULL OUTER JOIN txt USING (id)
 JOIN chunks c USING (id)
 ORDER BY score DESC
 LIMIT %(k)s
-"""
+"""  # noqa: S608 — n'assemble que des constantes du module
 
 MODES = ("vector", "text", "hybrid")
 
 
-def search(question: str, mode: str = "hybrid", k: int = 5, pool: int = 50) -> list[dict]:
+def search(question: str, mode: str = "hybrid", k: int = 5, pool: int = 50) -> list[dict[str, Any]]:
     if mode not in MODES:
         raise ValueError(f"mode inconnu : {mode} (choix : {', '.join(MODES)})")
 
-    params = {"q": question, "k": k, "pool": pool}
+    params: dict[str, Any] = {"q": question, "k": k, "pool": pool}
     if mode != "text":
         params["vec"] = encoder_question(question)
 
     sql = {"vector": SQL_VECTOR, "text": SQL_TEXT, "hybrid": SQL_HYBRID}[mode]
-    with db.connect() as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute(sql, params)
-            return cur.fetchall()
+    with db.connect() as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, params)
+        return cur.fetchall()
 
 
 def retrieve(
@@ -92,7 +95,7 @@ def retrieve(
     rewrite: bool = False,
     rerank: bool = False,
     pool: int = 20,  # mesuré : 20 candidats > 30 en précision, -25 % de latence
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """Le pipeline complet : [reformulation] -> recherche -> [reclassement]."""
     requete = question
     if rewrite:
@@ -110,7 +113,7 @@ def retrieve(
     return reranker(requete, candidats, k)
 
 
-def citation(r: dict) -> str:
+def citation(r: dict[str, Any]) -> str:
     c = f"art. {r['article']}"
     if r["nb_parties"] > 1:
         c += f" ({r['partie']}/{r['nb_parties']})"
