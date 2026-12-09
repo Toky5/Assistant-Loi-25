@@ -1,4 +1,4 @@
-# Assistant Loi 25
+# Assistant Loi 25 ( Travail en cours ) 
 
 Assistant de questions-réponses sur la **Loi sur la protection des renseignements personnels dans le secteur privé** du Québec (P-39.1, « Loi 25 »). Il répond en citant les articles exacts, refuse les questions hors sujet et sa qualité est mesurée sur un jeu de référence.
 
