@@ -7,7 +7,7 @@ Assistant de questions-réponses sur la **Loi sur la protection des renseignemen
 ## Fonctionnement
 
 ```
-question ─► reformulation (LLM) ─► recherche hybride ─► reranking ─► réponse citée (LLM)
+question ─► [reformulation] ─► recherche hybride ─► reranking ─► réponse citée (LLM)
                                    vecteurs + plein texte   cross-encoder    + vérification des citations
                                    fusion RRF               + seuil de refus
 ```
@@ -74,7 +74,9 @@ Ce que ces chiffres ont appris :
 - **Un jeu de référence trop proche du texte de loi surestime la qualité.** Sur les 20 premières questions, rédigées avec le vocabulaire de la loi, l'hybride atteignait 95 %. Avec des questions en langage courant et en anglais, il tombe à 62 %.
 - **La recherche plein texte nuit à l'hybride hors du vocabulaire juridique.** Sur les questions en anglais, elle fait passer la fusion de 88 % (vectoriel seul) à 50 %.
 - **Le reranking est le gain décisif** : +22 points de hit@5, et ses scores servent aussi au refus des questions hors sujet.
-- **La reformulation n'apporte presque rien une fois le reranking en place** (+2 points, soit une question), pour un appel LLM et environ 1 s de plus.
+- **La reformulation n'apporte presque rien une fois le reranking en place** (+2 points, soit une question), pour un appel LLM et environ 1 s de plus. Elle est désactivée par défaut.
+- **Le rappel des candidats plafonne à 93 %** (rappel@10 : 74 %, @20 : 88 %, @30 : 91 %, @50 : 93 %). C'est le classement, pas la recherche, qui limite la précision : changer de modèle d'embedding ne réglerait que 4 questions.
+- **Nombre de candidats relus par le reranker** : 15 → 81 % (3,3 s), 20 → 86 % (4,8 s), 30 → 84 % (6,4 s). Retenu : 20. L'écart entre 20 et 30 (une question) reste dans le bruit, et 20 coûte 25 % de latence en moins.
 
 ## Limites connues
 

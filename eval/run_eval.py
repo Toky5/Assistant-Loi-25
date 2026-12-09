@@ -66,7 +66,7 @@ def rappel_candidats(golden: list[dict], tailles=(10, 20, 30, 50)) -> None:
         print(f"  rappel@{n:<3} {ok / len(dans):.0%}")
 
 
-def evaluer(golden: list[dict], nom: str, k: int, pool: int = 30) -> dict:
+def evaluer(golden: list[dict], nom: str, k: int, pool: int = 20) -> dict:
     mode, rewrite, rerank = CONFIGS[nom]
     par_type: dict[str, list[int]] = {}
     rr, echecs, scores_dans, scores_hors = 0.0, [], [], []
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     p.add_argument("--details", action="store_true", help="affiche les questions ratées")
     p.add_argument("--sans-llm", action="store_true", help="ignore les configurations avec reformulation")
     p.add_argument("--configs", nargs="*", choices=list(CONFIGS), help="configurations à évaluer")
-    p.add_argument("--pool", type=int, default=30, help="candidats relus par le reranker")
+    p.add_argument("--pool", type=int, default=20, help="candidats relus par le reranker")
     p.add_argument("--rappel", action="store_true", help="mesure seulement le rappel des candidats")
     a = p.parse_args()
 

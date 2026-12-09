@@ -3,7 +3,7 @@
 Usage : python -m rag.answer "Que doit faire une entreprise après une fuite de données ?"
 
 Réglages (.env) :
-  REWRITE=1 / RERANK=1   active les étapes du pipeline (par défaut : les deux)
+  REWRITE=1 / RERANK=1   active les étapes du pipeline (par défaut : reranking seul)
   REFUS_SEUIL=...        score de reranking minimal pour répondre ; à calibrer avec
                          `python -m eval.run_eval`, qui affiche le seuil recommandé
 """
@@ -19,7 +19,7 @@ from rag.retrieve import citation, retrieve
 
 load_dotenv()
 
-REWRITE = os.getenv("REWRITE", "1") == "1"
+REWRITE = os.getenv("REWRITE", "0") == "1"  # mesuré : +1 question sur 58, +1 s ; désactivé
 RERANK = os.getenv("RERANK", "1") == "1"
 SEUIL = float(os.environ["REFUS_SEUIL"]) if os.getenv("REFUS_SEUIL") else None
 
