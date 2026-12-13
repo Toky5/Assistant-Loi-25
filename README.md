@@ -4,6 +4,14 @@ Assistant de questions-réponses sur la **Loi sur la protection des renseignemen
 
 > Ceci n'est pas un avis juridique.
 
+![Démonstration de l'interface : une question, la réponse citée, les extraits consultés et un refus hors sujet](docs/demo/demo.gif)
+
+Vidéo : [`docs/demo/demo.mp4`](docs/demo/demo.mp4)
+
+## Tester l'application
+
+L'application n'est pas hébergée publiquement : elle tourne avec une base de données, des modèles locaux et une clé d'API personnelle. **Pour l'essayer, le plus simple est de me contacter sur GitHub ([@Toky5](https://github.com/Toky5))** : je peux lancer une démonstration ou vous guider dans l'installation (section suivante).
+
 ## Fonctionnement
 
 ```
@@ -26,7 +34,7 @@ eval/     golden.jsonl (68 questions de référence), run_eval.py
 app/      main.py (API FastAPI), securite.py (garde-fous), static/ (page HTML ; dist/ = interface construite)
 frontend/ interface React : src/ (composants et logique), tests/, build.mjs (esbuild)
 tests/    tests unitaires, d'intégration (Postgres + pgvector) et de l'interface dans un navigateur (e2e/)
-scripts/  smoke_test.py (test canari après déploiement), mutation.py (tests de mutation)
+scripts/  smoke_test.py (test canari après déploiement), mutation.py (tests de mutation), capturer_demo.py (captures et vidéo de démonstration)
 data/raw/ texte de loi téléchargé (non versionné)
 ```
 

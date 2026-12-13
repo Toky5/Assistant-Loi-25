@@ -13,6 +13,7 @@ eval/
 ingest/
 tests/
 scripts/
+docs/
 README.md
 
 # Interface : l'image construit sa propre version (étape « interface » du Dockerfile)

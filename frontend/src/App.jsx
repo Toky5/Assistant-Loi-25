@@ -30,7 +30,7 @@ export default function App({ api = poserQuestion }) {
   }
 
   return (
-    <>
+    <div className="app">
       <header className="entete">
         <div className="colonne">
           <a className="nom" href="/">
@@ -40,21 +40,25 @@ export default function App({ api = poserQuestion }) {
       </header>
 
       <main className="colonne">
-        <h1>Posez votre question sur la Loi 25</h1>
-        <p className="chapeau">
-          Les réponses viennent du texte de la loi sur la protection des renseignements personnels dans le secteur
-          privé, avec les articles cités. Si la loi ne répond pas, l’assistant le dit.
-        </p>
+        <div className="intro">
+          <h1>Posez votre question sur la Loi 25</h1>
+          <p className="chapeau">
+            Les réponses viennent du texte de la loi sur la protection des renseignements personnels dans le secteur
+            privé, avec les articles cités. Si la loi ne répond pas, l’assistant le dit.
+          </p>
+        </div>
 
-        <Formulaire onEnvoyer={demander} occupe={occupe} />
+        <div className="composer">
+          <Formulaire onEnvoyer={demander} occupe={occupe} />
 
-        <div className="exemples">
-          <span>Exemples :</span>
-          {EXEMPLES.map((exemple) => (
-            <button key={exemple} type="button" disabled={occupe} onClick={() => demander(exemple)}>
-              {exemple}
-            </button>
-          ))}
+          <div className="exemples">
+            <span>Exemples :</span>
+            {EXEMPLES.map((exemple) => (
+              <button key={exemple} type="button" disabled={occupe} onClick={() => demander(exemple)}>
+                {exemple}
+              </button>
+            ))}
+          </div>
         </div>
 
         <section className="fil" aria-label="Réponses" aria-live="polite">
@@ -73,6 +77,6 @@ export default function App({ api = poserQuestion }) {
           </p>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
