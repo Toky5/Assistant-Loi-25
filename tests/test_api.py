@@ -1,7 +1,11 @@
 """Tests de l'API via le client de test de FastAPI (aucun serveur, aucun réseau)."""
 
 import logging
+import mimetypes
+import os
+import re
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -67,19 +71,58 @@ def test_page_d_accueil_et_entetes_de_securite(client: TestClient) -> None:
     assert "camera=()" in r.headers["permissions-policy"]
 
 
-def test_aucun_script_en_ligne_dans_la_page(client: TestClient) -> None:
-    # La CSP interdit les scripts en ligne : tout le JavaScript doit être dans app.js.
+def test_aucun_script_ni_style_en_ligne_dans_la_page(client: TestClient) -> None:
+    # La CSP interdit le code en ligne : la page ne fait que charger l'interface construite.
     html = client.get("/").text
-    assert "<script>" not in html
-    assert "<style>" not in html
-    assert 'src="/static/app.js"' in html
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, re.DOTALL)
+    assert scripts == [(' src="/static/dist/app.js" defer', "")]
+    assert "<style" not in html
+    assert " style=" not in html
+    assert 'href="/static/dist/app.css"' in html
+    assert '<div id="racine"></div>' in html
 
 
-@pytest.mark.parametrize("fichier", ["app.js", "style.css"])
-def test_fichiers_statiques(client: TestClient, fichier: str) -> None:
-    r = client.get(f"/static/{fichier}")
+# La CI construit l'interface avant les tests et pose INTERFACE_REQUISE=1 : un fichier manquant y est une erreur.
+interface_construite = pytest.mark.skipif(
+    not main.INTERFACE.is_file() and not os.getenv("INTERFACE_REQUISE"),
+    reason="interface non construite : npm run build --prefix frontend",
+)
+
+
+@interface_construite
+@pytest.mark.parametrize(("fichier", "type_mime"), [("app.js", "text/javascript"), ("app.css", "text/css")])
+def test_interface_servie(client: TestClient, fichier: str, type_mime: str) -> None:
+    r = client.get(f"/static/dist/{fichier}")
     assert r.status_code == 200
+    # Avec nosniff, un mauvais type de fichier empêcherait le navigateur d'exécuter l'interface.
+    assert r.headers["content-type"].startswith(type_mime)
+    assert r.headers["x-content-type-options"] == "nosniff"
     assert "content-security-policy" in r.headers
+
+
+def test_types_de_fichiers_imposes() -> None:
+    assert mimetypes.guess_type("app.js")[0] == "text/javascript"
+    assert mimetypes.guess_type("app.css")[0] == "text/css"
+
+
+def test_avertit_si_l_interface_n_est_pas_construite(
+    appels: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(main, "INTERFACE", tmp_path / "app.js")
+    with caplog.at_level(logging.WARNING, logger="loi25"), TestClient(main.app):
+        pass
+    assert "npm run build --prefix frontend" in caplog.text
+
+
+def test_aucun_avertissement_si_l_interface_est_construite(
+    appels: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fichier = tmp_path / "app.js"
+    fichier.write_text("", encoding="utf-8")
+    monkeypatch.setattr(main, "INTERFACE", fichier)
+    with caplog.at_level(logging.WARNING, logger="loi25"), TestClient(main.app):
+        pass
+    assert "interface absente" not in caplog.text
 
 
 def test_documentation_sans_csp(client: TestClient) -> None:

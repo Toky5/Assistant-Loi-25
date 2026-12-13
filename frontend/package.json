@@ -1,0 +1,22 @@
+{
+  "name": "assistant-loi25-interface",
+  "private": true,
+  "type": "module",
+  "description": "Interface React de l'Assistant Loi 25, construite avec esbuild et servie par l'API FastAPI.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --import ./tests/support/jsx.mjs --test \"tests/**/*.test.js\" \"tests/**/*.test.jsx\"",
+    "test:couverture": "node --import ./tests/support/jsx.mjs --enable-source-maps --experimental-test-coverage --test-coverage-include=\"src/lib/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test \"tests/**/*.test.js\" \"tests/**/*.test.jsx\""
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  },
+  "engines": {
+    "node": ">=22.15"
+  }
+}

@@ -14,3 +14,7 @@ models/
 coverage.xml
 htmlcov/
 mutation.txt
+
+# Interface React : dépendances npm et fichiers construits (refaits par npm run build)
+frontend/node_modules/
+app/static/dist/

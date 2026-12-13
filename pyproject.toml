@@ -40,6 +40,7 @@ pythonpath = ["."]
 addopts = "-ra --strict-markers"
 markers = [
     "integration: nécessite une vraie base Postgres + pgvector (variable TEST_DATABASE_URL)",
+    "e2e: interface testée dans un vrai navigateur (interface construite + Chromium de Playwright)",
 ]
 
 [tool.coverage.run]

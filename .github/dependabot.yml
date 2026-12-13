@@ -1,4 +1,4 @@
-# Chaque semaine, une seule pull request par écosystème (Python, GitHub Actions)
+# Chaque semaine, une seule pull request par écosystème (Python, npm, GitHub Actions)
 # regroupe toutes les nouvelles versions, au lieu d'une pull request par paquet.
 version: 2
 updates:
@@ -8,6 +8,13 @@ updates:
       interval: weekly
     groups:
       python:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: "/frontend"
+    schedule:
+      interval: weekly
+    groups:
+      interface:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: "/"

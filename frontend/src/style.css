@@ -1,0 +1,221 @@
+/* Simple : une colonne blanche, une seule couleur d'accent (bleu marine), Arial.
+   Trois animations seulement, chacune pour signaler un changement :
+   l'arrivée d'une réponse, l'attente, l'ouverture des extraits. */
+:root {
+  --encre: #222222;
+  --marine: #1d3a5f;
+  --marine-fonce: #12283f;
+  --gris: #5f6b76;
+  --trait: #d9dee4;
+  --fond-doux: #f5f7f9;
+  --alerte: #7a4500;
+  --alerte-fond: #fff7e8;
+  --alerte-trait: #e2b866;
+  --erreur: #a4161a;
+  --rayon: 8px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--encre);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+a { color: var(--marine); text-underline-offset: 0.15em; }
+a:hover { color: var(--marine-fonce); }
+
+/* Focus clavier bien visible : anneau marine détaché de l'élément. */
+:focus-visible { outline: 3px solid var(--marine); outline-offset: 2px; }
+
+.colonne { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+.sans-js { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+
+/* --- En-tête et pied ------------------------------------------------------------ */
+
+.entete { border-bottom: 1px solid var(--trait); }
+.entete .colonne { padding-top: 14px; padding-bottom: 14px; }
+.nom { color: var(--marine); font-weight: bold; font-size: 1.125rem; text-decoration: none; }
+
+main.colonne { padding-top: 40px; padding-bottom: 64px; }
+
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 10px; }
+.chapeau { color: var(--gris); margin: 0 0 28px; }
+
+.pied { border-top: 1px solid var(--trait); color: var(--gris); font-size: 0.875rem; }
+.pied .colonne { padding-top: 20px; padding-bottom: 28px; }
+.pied p { margin: 0 0 6px; }
+
+/* --- Formulaire ------------------------------------------------------------ */
+
+.formulaire label { display: block; font-weight: bold; margin-bottom: 6px; }
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 6.5rem;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid #aab3bd;
+  border-radius: var(--rayon);
+  padding: 12px 14px;
+}
+/* Le champ montre toujours son focus (clavier ou souris) : un anneau plus fin suffit. */
+textarea:focus-visible { border-color: var(--marine); outline-width: 2px; outline-offset: 0; }
+textarea[aria-invalid="true"] { border-color: var(--erreur); }
+
+.erreur-champ { color: var(--erreur); font-size: 0.9375rem; margin: 6px 0 0; }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.aide { margin: 0; color: var(--encre); font-size: 0.875rem; flex: 1; }
+.compteur { color: var(--gris); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.55; }
+
+.actions button {
+  background: var(--marine);
+  color: #ffffff;
+  border: 0;
+  border-radius: var(--rayon);
+  padding: 10px 20px;
+  font-weight: bold;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.actions button:hover:not(:disabled) { background: var(--marine-fonce); }
+
+.exemples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 40px;
+  font-size: 0.875rem;
+}
+.exemples > span { color: var(--gris); }
+.exemples button {
+  background: #ffffff;
+  color: var(--marine);
+  border: 1px solid var(--trait);
+  border-radius: 999px;
+  padding: 4px 12px;
+  text-align: left;
+}
+.exemples button:hover:not(:disabled) { border-color: var(--marine); }
+
+/* --- Réponses ------------------------------------------------------------- */
+
+.echange { margin-bottom: 32px; }
+.question { font-size: 1.0625rem; margin: 0 0 10px; overflow-wrap: anywhere; }
+
+.reponse {
+  position: relative;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  padding: 16px 48px 16px 18px;
+  animation: apparition 180ms ease-out;
+}
+.reponse p { margin: 0 0 10px; }
+.reponse p:last-child { margin-bottom: 0; }
+.reponse-refus { color: var(--gris); }
+.reponse-erreur { border-color: var(--erreur); color: var(--erreur); }
+
+.fleche { position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; color: var(--marine); }
+
+.citation { white-space: nowrap; }
+
+.alerte {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--alerte-fond);
+  border: 1px solid var(--alerte-trait);
+  border-radius: 6px;
+  color: var(--alerte);
+  font-size: 0.875rem;
+}
+
+/* Animation 1 : une réponse apparaît en douceur. */
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Animation 2 : trois points pendant l'attente. */
+.chargement { color: var(--gris); }
+.points { display: inline-flex; gap: 3px; margin-left: 6px; }
+.points span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulsation 1s ease-in-out infinite;
+}
+.points span:nth-child(2) { animation-delay: 0.15s; }
+.points span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes pulsation {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.sous-reponse { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-top: 8px; }
+.meta { margin: 0; color: var(--gris); font-size: 0.8125rem; }
+
+/* Animation 3 : les extraits se déplient (hauteur animée par la grille). */
+.extraits { flex-basis: 100%; }
+.bascule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--marine);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.chevron { width: 14px; height: 14px; transition: transform 160ms ease; }
+.bascule[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+
+.panneau { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms ease; }
+.panneau.ouvert { grid-template-rows: 1fr; }
+.panneau-interieur { overflow: hidden; }
+
+.extrait { border-top: 1px solid var(--trait); padding: 10px 0; font-size: 0.875rem; }
+.extrait:first-child { margin-top: 8px; }
+.extrait a,
+.extrait > span:first-child { font-weight: bold; }
+.extrait .section { display: block; color: var(--gris); font-size: 0.8125rem; }
+.extrait p { margin: 4px 0 0; }
+
+@media (max-width: 520px) {
+  main.colonne { padding-top: 28px; }
+  h1 { font-size: 1.5rem; }
+  .actions { flex-wrap: wrap; }
+  .aide { flex-basis: 100%; }
+  .actions button { margin-left: auto; }
+}
+
+/* Mouvements réduits à la demande du système : aucune animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

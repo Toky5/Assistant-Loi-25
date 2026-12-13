@@ -1,6 +1,7 @@
 """API et page de chat.
 
 Lancement local : uvicorn app.main:app --reload   puis http://localhost:8000
+L'interface React doit avoir été construite : npm run build --prefix frontend
 Documentation interactive de l'API : http://localhost:8000/docs
 
 Réglages (.env) :
@@ -10,6 +11,7 @@ Réglages (.env) :
 """
 
 import logging
+import mimetypes
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -27,6 +29,13 @@ from rag import answer, db
 
 log = logging.getLogger("loi25")
 STATIC = Path(__file__).parent / "static"
+# Fichiers produits par « npm run build » dans frontend/ (non versionnés).
+INTERFACE = STATIC / "dist" / "app.js"
+
+# Sous Windows, Python lit les types de fichiers dans le registre, où .js vaut parfois
+# « text/plain » : avec nosniff, le navigateur refuserait alors d'exécuter l'interface.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 PROXIES = int(os.getenv("TRUSTED_PROXIES", "0"))
 par_ip = LimiteDebit(limite=int(os.getenv("LIMITE_PAR_MINUTE", "10")), fenetre_s=60)
@@ -55,6 +64,8 @@ CORPS_MAX_OCTETS = 8192
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if not INTERFACE.is_file():
+        log.warning("interface absente (%s) : lancez « npm run build --prefix frontend »", INTERFACE)
     # Sans préchauffage, la première question paierait le chargement des modèles (~10 s).
     # Une base momentanément injoignable (Neon en veille) ne doit pas empêcher le démarrage.
     try:

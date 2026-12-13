@@ -10,8 +10,36 @@ permissions:
   contents: read
 
 jobs:
+  interface:
+    name: Interface React (tests, couverture, construction)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installation (versions exactes de package-lock.json)
+        run: npm ci
+
+      - name: Dépendances avec failles connues (npm audit)
+        run: npm audit --audit-level=high
+
+      - name: Tests (logique, rendu des composants, garde-fous) et couverture
+        run: npm run test:couverture
+
+      - name: Construction
+        run: npm run build
+
   qualite:
-    name: Lint, types, tests et couverture
+    name: Lint, types, tests (dont navigateur) et couverture
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -31,6 +59,8 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/rag_test
+      # Interface construite et Chromium installé ci-dessous : un test d'interface sauté serait une erreur.
+      INTERFACE_REQUISE: "1"
 
     steps:
       - uses: actions/checkout@v7
@@ -41,8 +71,20 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
       - name: Installation
-        run: pip install -r requirements.txt -r requirements-dev.txt
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          npm ci --prefix frontend
+          python -m playwright install --with-deps --only-shell chromium
+
+      - name: Construction de l'interface (testée ensuite dans le navigateur)
+        run: npm run build --prefix frontend
 
       - name: Lint et sécurité du code (ruff)
         run: |
@@ -55,11 +97,8 @@ jobs:
       - name: Dépendances avec failles connues (pip-audit)
         run: pip-audit -r requirements.txt
 
-      - name: Tests Python (unitaires + intégration) et couverture
+      - name: Tests Python (unitaires, intégration, navigateur) et couverture
         run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=90
-
-      - name: Tests JavaScript de la page
-        run: node --test tests/js/app.test.cjs
 
       - name: Rapport de couverture
         if: always()

@@ -23,8 +23,9 @@ question ─► [reformulation] ─► recherche hybride ─► reranking ─►
 ingest/   parse.py (HTML -> chunks), load.py (-> Postgres), embed.py (-> vecteurs)
 rag/      db.py, embeddings.py, retrieve.py, rewrite.py, rerank.py, llm.py, answer.py
 eval/     golden.jsonl (68 questions de référence), run_eval.py
-app/      main.py (API FastAPI), securite.py (garde-fous), static/ (page de chat)
-tests/    tests unitaires, d'intégration (Postgres + pgvector) et JavaScript
+app/      main.py (API FastAPI), securite.py (garde-fous), static/ (page HTML ; dist/ = interface construite)
+frontend/ interface React : src/ (composants et logique), tests/, build.mjs (esbuild)
+tests/    tests unitaires, d'intégration (Postgres + pgvector) et de l'interface dans un navigateur (e2e/)
 scripts/  smoke_test.py (test canari après déploiement), mutation.py (tests de mutation)
 data/raw/ texte de loi téléchargé (non versionné)
 ```
@@ -38,7 +39,12 @@ docker run -d --name pgvector -e POSTGRES_PASSWORD=<mot de passe> -e POSTGRES_DB
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env      # puis remplir GROQ_API_KEY et DATABASE_URL
+# Fichier .env à la racine (jamais versionné) :
+#   GROQ_API_KEY=<clé Groq>
+#   DATABASE_URL=postgresql://postgres:<mot de passe>@localhost:5432/rag
+
+# Interface web : Node.js 22.15 ou plus récent (version LTS conseillée)
+npm install --prefix frontend
 
 curl.exe -L -A "Mozilla/5.0" -o data\raw\p39-1.html "https://www.legisquebec.gouv.qc.ca/fr/document/lc/P-39.1"
 ```
@@ -56,8 +62,13 @@ python -m eval.run_eval --details        # compare les configurations
 ## API et interface web
 
 ```powershell
+npm run build --prefix frontend          # construit l'interface dans app/static/dist/
 uvicorn app.main:app --reload            # puis http://localhost:8000
 ```
+
+En modifiant l'interface, `npm run watch --prefix frontend` la reconstruit à chaque enregistrement (puis Ctrl+F5 dans le navigateur).
+
+L'interface est une application React 19 regroupée par esbuild en un fichier JavaScript et un fichier CSS : aucun script ni style en ligne, donc compatible avec la CSP stricte. Le design reste sobre (une colonne, une couleur d'accent, Arial) avec trois animations courtes qui signalent un changement : l'arrivée d'une réponse, l'attente et l'ouverture des extraits. Elles sont coupées quand le système demande moins de mouvement. La logique (citations, validation, appel à l'API, état des échanges) est faite de fonctions pures testées à part ; les composants ne font qu'afficher.
 
 - `GET /` : page de chat ; les citations renvoient aux articles sur LegisQuébec.
 - `POST /ask` avec `{"question": "..."}` : réponse, citations, extraits consultés, durée.
@@ -97,18 +108,21 @@ Ce que ces chiffres ont appris :
 
 ```powershell
 pip install -r requirements-dev.txt
+python -m playwright install chromium     # navigateur des tests de l'interface
 ruff check . ; ruff format --check .     # lint, style et règles de sécurité
 mypy rag ingest app eval scripts tests    # vérification des types
-pytest                                    # tests unitaires (les tests d'intégration sont ignorés sans base de test)
+pytest                                    # tests Python, dont l'interface dans Chromium (intégration ignorée sans base de test)
+pytest -m "not e2e"                       # sans le navigateur, plus rapide
 pytest --cov                              # avec la couverture de code
-node --test tests/js/app.test.cjs         # sécurité de l'affichage dans la page
+npm test --prefix frontend                # tests React : logique, rendu des composants, garde-fous
+npm run test:couverture --prefix frontend # avec la couverture de la logique (100 % exigé)
 python scripts/mutation.py                # tests de mutation
 python scripts/smoke_test.py http://localhost:8000   # test canari contre une instance en marche
 ```
 
-La CI (GitHub Actions) lance tout cela à chaque push, avec une vraie base Postgres + pgvector, et cherche des secrets dans l'historique Git. Les tests de mutation tournent chaque semaine.
+La CI (GitHub Actions) lance tout cela à chaque push, avec une vraie base Postgres + pgvector et un vrai navigateur, vérifie les dépendances Python et npm (`pip-audit`, `npm audit`) et cherche des secrets dans l'historique Git. Les tests de mutation tournent chaque semaine.
 
-**Tests.** 250 tests Python (unitaires sans base ni modèle ni réseau, API via le client de test de FastAPI, intégration sur Postgres + pgvector) et 9 tests JavaScript. Ils exécutent 100 % des lignes du code applicatif. Les tests de mutation introduisent de petits bugs dans le code, un à la fois, et vérifient que les tests en attrapent chacun : 252 mutants sur 256 sont attrapés (98 %). Les 4 restants ne changent pas le comportement (affichage d'une progression, indentation du cache JSON, marge d'un délai réseau, égalité exacte entre deux durées).
+**Tests.** 275 tests Python : unitaires (sans base, modèle ni réseau), API (client de test de FastAPI), intégration (Postgres + pgvector), et 22 tests de l'interface dans un vrai navigateur. Ces derniers pilotent Chromium avec Playwright contre le vrai serveur, dont la recherche et le modèle sont simulés : clavier, attente, erreurs réseau, contenu hostile, mouvement réduit, écran de téléphone ; après chaque test, la console doit être vide, donc sans aucune violation de la CSP. Côté React, 66 tests (`node:test`) vérifient la logique (100 % des lignes et des branches) et le rendu des composants. Les tests Python exécutent 100 % des lignes du code applicatif. Les tests de mutation introduisent de petits bugs dans le code, un à la fois, et vérifient que les tests en attrapent chacun : 253 mutants sur 257 sont attrapés (98 %). Les 4 restants ne changent pas le comportement (affichage d'une progression, indentation du cache JSON, marge d'un délai réseau, égalité exacte entre deux durées).
 
 **Injection SQL.** Toutes les valeurs passent par des paramètres ; les noms (rôles, bases) par `psycopg.sql.Identifier`. Trois défenses vérifient cette règle : la règle `S608` de ruff, un test d'analyse statique (`tests/test_sql_statique.py`) qui échoue si une requête est construite à partir de texte variable, et des tests d'intégration qui envoient de vraies attaques (`'; DROP TABLE chunks; --`, `' OR '1'='1`…) à la vraie base. En production, l'API se connecte avec un rôle qui ne peut que lire (`python -m rag.db role-lecture`) et dont les requêtes sont coupées après 5 s.
 
@@ -117,7 +131,7 @@ La CI (GitHub Actions) lance tout cela à chaque push, avec une vraie base Postg
 - Entrée : 500 caractères au plus, caractères de contrôle retirés (l'octet nul ferait échouer Postgres). Toute requête de plus de 8 Ko est refusée (413) avant que son contenu soit lu, et un POST doit annoncer sa taille (411).
 - Débit : 10 questions par minute et par IP, et un budget global par heure qui protège le quota Groq même si l'attaquant change d'adresse. L'adresse est lue sans faire confiance à la partie de `X-Forwarded-For` que le visiteur peut inventer.
 - Injection de prompt : un jeton canari secret est placé dans les consignes du modèle ; s'il apparaît dans une réponse, elle est bloquée.
-- Sortie : chaque article cité doit figurer dans les extraits fournis, une réponse sans citation est signalée, et le texte du modèle est échappé avant affichage.
+- Sortie : chaque article cité doit figurer dans les extraits fournis, une réponse sans citation est signalée, et React affiche le texte du modèle comme du texte : aucun HTML n'est injecté (`dangerouslySetInnerHTML`, `innerHTML` et `eval` sont interdits par un test).
 - Navigateur : Content-Security-Policy stricte (aucun script en ligne), `nosniff`, aucun référent, HSTS, caméra et micro désactivés ; seuls les liens vers LegisQuébec sont cliquables.
 - Disponibilité : `/health` interroge la base au plus une fois toutes les 30 s, pour qu'un robot ne la garde pas éveillée (quota gratuit de Neon) ; le serveur n'annonce pas sa technologie (`Server`).
 - Vie privée : aucune question journalisée ni écrite sur disque, pas de journal des adresses IP dans le conteneur, appels au LLM bornés (30 s, nombre de jetons limité).
@@ -130,7 +144,7 @@ La CI (GitHub Actions) lance tout cela à chaque push, avec une vraie base Postg
 - panne interne : 503 sans trace ni détail (ni message d'erreur, ni clé) ;
 - injection de prompt : bloquée par le canari ; question hors sujet : refusée ;
 - `X-Forwarded-For` inventé à chaque requête : la limite par IP tient ;
-- XSS de bout en bout dans un vrai navigateur, sous la vraie CSP : balises `<script>`, `<img onerror>`, `<svg onload>` et liens `javascript:` dans la question, la réponse et les extraits ; rien ne s'exécute.
+- XSS de bout en bout dans un vrai navigateur, sous la vraie CSP : balises `<script>`, `<img onerror>`, `<svg onload>` et liens `javascript:` dans la question, la réponse et les extraits ; rien ne s'exécute (rejoué à chaque CI par `tests/e2e`).
 
 L'historique Git a aussi été vérifié : aucun `.env`, aucune clé Groq, aucun mot de passe.
 

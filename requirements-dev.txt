@@ -5,3 +5,4 @@ httpx>=0.29.0          # client utilisé par le TestClient de FastAPI
 ruff>=0.17.6            # lint, formatage, règles de sécurité
 mypy>=2.4.1           # vérification des types
 pip-audit>=2.10.1       # dépendances avec des failles connues
+playwright>=1.63.0      # tests de l'interface dans un vrai navigateur (tests/e2e)

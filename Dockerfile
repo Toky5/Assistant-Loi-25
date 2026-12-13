@@ -1,3 +1,14 @@
+# --- Étape 1 : construire l'interface React -----------------------------------------
+# Node ne sert qu'à produire app.js et app.css : il ne reste pas dans l'image finale.
+FROM node:24-slim AS interface
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# Écrit dans ../app/static/dist, soit /app/static/dist.
+RUN npm run build
+
+# --- Étape 2 : l'API Python ---------------------------------------------------------
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -20,6 +31,7 @@ RUN python -c "from rag.embeddings import _model as e; from rag.rerank import _m
     && chown -R app:app /app
 
 COPY app/ app/
+COPY --from=interface /app/static/dist/ app/static/dist/
 
 USER app
 EXPOSE 7860

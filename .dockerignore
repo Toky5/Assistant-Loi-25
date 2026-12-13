@@ -14,3 +14,7 @@ ingest/
 tests/
 scripts/
 README.md
+
+# Interface : l'image construit sa propre version (étape « interface » du Dockerfile)
+frontend/node_modules/
+app/static/dist/
