@@ -1,19 +1,19 @@
 # LLM (Groq, API compatible OpenAI)
-openai>=3.65.0
+openai>=3.76.1
 
 # Base de données
-psycopg[binary]>=3.3.9
+psycopg[binary]>=3.3.11
 
 # Ingestion
 beautifulsoup4>=4.15.0
 lxml>=6.2.1
 
 # Embeddings et reranking (local, CPU, gratuit)
-fastembed>=0.9.1
+fastembed>=0.10.0
 
 # API
-fastapi>=0.165.2
-uvicorn>=0.55.0
+fastapi>=0.169.1
+uvicorn>=0.58.0
 
 # Configuration
-python-dotenv>=1.2.4
+python-dotenv>=1.2.5
